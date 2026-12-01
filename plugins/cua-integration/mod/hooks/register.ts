@@ -37,7 +37,7 @@ const TOOLS = [
   // The region tool of the launcher. The launcher answers it, and the
   // runtime does not receive it.
   "mcp__plugin_cua-integration_cua__screenshot_region",
-];
+] as const;
 const DENIED =
   "CUA is disabled or its control gate failed. Use /cua status in the interactive CLI or in Claude Code Desktop.";
 // The host's question dialog. The Mod asks for each approval through it.
@@ -218,10 +218,8 @@ async function snapshot(
   return value;
 }
 async function display($: EngineInterface, value: Snapshot) {
+  // The status line reads this value. See the ui.render hook.
   await $.state.set(REF, value);
-  $.ui.status(
-    `CUA ${value.enabled ? "on" : "off"}${value.enabled && value.allowAll?.on === true ? " | allow-all" : ""} | ${value.pending ? "approval pending" : value.active ? "active" : value.lastCall === "failed" ? "failed" : value.runtimeReady ? "runtime ready" : "not ready"}`,
-  );
 }
 // The review state of the runtime packages. An unreviewed package version
 // passed the contract checks of the launcher, and no maintainer reviewed it.
@@ -1052,8 +1050,25 @@ export const register: Register = (on) => {
     connected = false;
     return { cwd: event.cwd };
   });
+  // The status line under the prompt shows only whether Claude can operate
+  // apps, and whether a dialog asks the person first. While CUA is on, the Mod
+  // puts its mark before the first line of the person's status line command,
+  // because the end of a long line is cut at the edge of the screen. While CUA
+  // is off, the line stays as the command wrote it. A write of the status
+  // draws the line again. The Mod does not use $.ui.status, because Claude
+  // Code puts a warning sign and the plugin name before that text.
+  on("ui.render", { component: "StatusLine" }, async ($, event, next) => {
+    const { value } = await $.state.get(REF);
+    if (value?.enabled !== true) return next(event);
+    const mark = `CUA on${value.allowAll?.on === true ? " | allow-all" : ""}`;
+    const text = event.props.text;
+    return next({
+      ...event,
+      props: { ...event.props, text: text ? `${mark} | ${text}` : mark },
+    });
+  });
   // Desktop attaches its client after session start. The Mod then connects
-  // and shows the status line, as it does at the start of a terminal session.
+  // and reads the status, as it does at the start of a terminal session.
   // A failure leaves the connection to the first command or call.
   on("session.attach", async ($, event, next) => {
     if (ready && start === "sdk" && event.surface === "desktop")

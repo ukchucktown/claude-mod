@@ -1,5 +1,5 @@
 {
-  "adapterVersion": "0.4.3",
+  "adapterVersion": "0.4.4",
   "nodeBaseline": "24.21.0",
   "nodeMajors": {
     "minimum": 24,
@@ -50,6 +50,11 @@
       "clientVersion": "2.1.332",
       "sha256": "6b4affdbfe1dac358012190d564fa5c29e996df96c58e658fc9667e293c77343",
       "source": ".claude-plugin/types/claude-code/index.d.ts, which Claude Code 2.1.332 writes beside a plugin that it loads. The Mod type-checks against it. Against 2.1.330, it adds the `anchor`, `mono`, and `blur` properties of a Box, the `Beneath` type, types for the context breakdown, the hook input `PreSkillShellCommand`, render components, the operations `fs.stat` and `fs.exists`, an optional second argument of `$.ui.invalidate`, and optional members of a command, a tool, and the session facts, and it changes comments. The Mod uses none of these."
+    },
+    {
+      "clientVersion": "2.1.333",
+      "sha256": "8f2c6acf07121117f548f3c134aad5b7c7651930cb8492944c3607f9ee403e79",
+      "source": ".claude-plugin/types/claude-code/index.d.ts, which Claude Code 2.1.333 writes beside a plugin that it loads. The Mod type-checks against it. Against 2.1.332, its matcher of the `tool.call` hook takes only known tool names, so the tool list of the Mod is a constant tuple. No copy of the 2.1.332 set was available, so no full comparison of the two texts exists."
     }
   ],
   "runtimePackages": {
