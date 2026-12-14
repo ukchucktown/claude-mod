@@ -31,9 +31,10 @@ These capabilities work, but the release has little evidence for them and makes 
 - A window with no accessibility content, such as the window of a remote desktop client. Claude sees such a window only in its screenshot, so it needs coordinate input and keys there. The plugin tells Claude the rules for such a window, and it waits a settle time after each input before the next observation. The check used one remote desktop window.
 - More than one caller at the same time, such as a main session and a subagent. Each caller gets its own runtime, and only one caller at a time acts on an app. No check with two Claude Code callers ran.
 
-This capability is not available:
+These capabilities are not available:
 
 - Control of a browser through the Chrome extension of the ChatGPT app.
+- Audio recording. The runtime of the ChatGPT app can record system audio, and the plugin keeps that function off.
 
 ## Requirements
 

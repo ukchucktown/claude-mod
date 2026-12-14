@@ -148,6 +148,16 @@ function path(
 // with a contract has a reviewed value or a reviewed structure, and
 // discovery refuses a configuration that differs. Each other entry passes
 // with its declared value.
+// The audio entries that runtime 26.1209.41427 declares. When the two enable
+// entries are 1, the native service accepts audio recording, node_repl
+// accepts audio results, and the provider launcher adds the audio text to the
+// description. Discovery accepts these entries and passes none of them, so
+// one list feeds both sets.
+const AUDIO_ENTRIES = [
+  "SKY_ENABLE_AUDIO",
+  "NODE_REPL_ENABLE_AUDIO",
+  "SKY_AUDIO_MODEL_ALLOWLIST",
+] as const;
 const ENV_KEYS = new Set([
   "NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS",
   "NODE_REPL_NODE_MODULE_DIRS",
@@ -172,6 +182,8 @@ const ENV_KEYS = new Set([
   "NODE_REPL_JS_COMPLETION_SUMMARY",
   "NODE_REPL_TOOL_OVERRIDES",
   "NODE_REPL_UNTRUSTED_ENV_ALLOWLIST",
+  // The launcher does not pass these entries (ENV_NOT_FORWARDED).
+  ...AUDIO_ENTRIES,
 ]);
 // The handler of the native service in the declared service map.
 const SKY_SERVICE = "@oai/sky/service";
@@ -295,18 +307,51 @@ const ENV_CONTRACTS: Readonly<
   },
 };
 // The instruction files of the `@oai/cua-repl` package for macOS, by their
-// role in the description of the `js` tool. The provider launcher joins the
-// description from these files for the surfaces that it enables: the common
-// text, then the text of each enabled surface or the text that names a
-// surface as disabled, and then the output text.
+// role in the description of the `js` tool.
 const INSTRUCTION_FILES = {
   description: "macos/description.md",
   browser: "macos/browser.md",
+  browserOptions: "browser-desktop-options.md",
   browserDisabled: "browser-disabled.md",
   computer: "macos/computer.md",
   computerDisabled: "computer-disabled.md",
   output: "macos/output.md",
+  audio: "audio.md",
+  taskCompletion: "task-completion.md",
 } as const;
+type InstructionRole = keyof typeof INSTRUCTION_FILES;
+// The orders in which the provider launcher joins the description for the
+// surfaces that it enables, from the newest package to the oldest. Each
+// order gives the roles for a set of enabled surfaces and the audio state.
+type InstructionLayout = (
+  surfaces: readonly string[],
+  audio: boolean,
+) => InstructionRole[];
+const INSTRUCTION_LAYOUTS: readonly InstructionLayout[] = [
+  // `@oai/cua-repl` 0.1.8: the common text, the desktop browser text and its
+  // options, the computer text, the output text, the audio text when the
+  // computer surface and audio are enabled, and then the completion text
+  // when a surface is enabled.
+  (surfaces, audio) => [
+    "description",
+    ...(surfaces.includes("browser")
+      ? (["browser", "browserOptions"] as const)
+      : (["browserDisabled"] as const)),
+    surfaces.includes("computer") ? "computer" : "computerDisabled",
+    "output",
+    ...(surfaces.includes("computer") && audio ? (["audio"] as const) : []),
+    ...(surfaces.length > 0 ? (["taskCompletion"] as const) : []),
+  ],
+  // `@oai/cua-repl` 0.1.5: the common text, the text of each enabled
+  // surface or the text that names a surface as disabled, and then the
+  // output text.
+  (surfaces) => [
+    "description",
+    surfaces.includes("browser") ? "browser" : "browserDisabled",
+    surfaces.includes("computer") ? "computer" : "computerDisabled",
+    "output",
+  ],
+];
 const surfaceSet = (value: string): string[] =>
   [
     ...new Set(
@@ -341,51 +386,57 @@ function refuseRemovedSurfaces(value: string | undefined): void {
 // This function returns the tool overrides for the computer surface. Each
 // sentence of the result is provider text: the function reads the
 // instruction files of the installed package and joins them as the provider
-// launcher does. It first joins the files for the declared surfaces. Only
-// when that text is equal to the declared description does it know the
-// composition, and only then does it use the composition for the computer
-// surface. In each other case the declared text passes without a change,
-// and the diagnostics name the surfaces that the text describes.
+// launcher does. For each known order, it first joins the files for the
+// declared surfaces and the declared audio state. Only when that text is
+// equal to the declared description does it know the composition, and only
+// then does it use that order for the computer surface with audio disabled,
+// because the launcher does not pass the audio entries. In each other case
+// the declared text passes without a change, and the diagnostics name the
+// surfaces that the text describes.
 function profileToolOverrides(
   overrides: Record<string, unknown>,
   declaredSurfaces: string | undefined,
+  declaredAudio: boolean,
   modules: string,
 ): { text?: string; instructions: ToolInstructions } {
   const declared = surfaceSet(declaredSurfaces ?? "");
   const unchanged = {
     instructions: { source: "declaration" as const, surfaces: declared },
   };
-  if (declared.join() === ENABLED_SURFACES.join()) return unchanged;
+  // A declared text for the computer surface alone passes without a change,
+  // unless it has the audio text, which the launcher removes.
+  if (declared.join() === ENABLED_SURFACES.join() && !declaredAudio)
+    return unchanged;
   const tools = overrides.tools;
   if (!object(tools) || !object(tools.js)) return unchanged;
-  const parts: Record<string, string> = {};
-  try {
-    for (const [role, file] of Object.entries(INSTRUCTION_FILES))
-      parts[role] = readFileSync(
+  // A file that is absent fails only the orders that use it.
+  const parts: Partial<Record<InstructionRole, string>> = {};
+  for (const [role, file] of Object.entries(INSTRUCTION_FILES))
+    try {
+      parts[role as InstructionRole] = readFileSync(
         join(modules, "@oai/cua-repl/instructions", file),
         "utf8",
       ).trimEnd();
-  } catch {
-    return unchanged;
-  }
-  const compose = (enabledSurfaces: readonly string[]) =>
-    [
-      parts.description,
-      enabledSurfaces.includes("browser")
-        ? parts.browser
-        : parts.browserDisabled,
-      enabledSurfaces.includes("computer")
-        ? parts.computer
-        : parts.computerDisabled,
-      parts.output,
-    ].join("\n\n");
-  if (compose(declared) !== tools.js.description) return unchanged;
+    } catch {
+      // The orders that use this role do not match.
+    }
+  const joinRoles = (roles: InstructionRole[]) =>
+    roles.every((role) => parts[role] !== undefined)
+      ? roles.map((role) => parts[role]).join("\n\n")
+      : undefined;
+  const declaredText = tools.js.description;
+  const layout = INSTRUCTION_LAYOUTS.find((order) => {
+    const text = joinRoles(order(declared, declaredAudio));
+    return text !== undefined && text === declaredText;
+  });
+  const description = layout && joinRoles(layout(ENABLED_SURFACES, false));
+  if (description === undefined) return unchanged;
   return {
     text: JSON.stringify({
       ...overrides,
       tools: {
         ...tools,
-        js: { ...tools.js, description: compose(ENABLED_SURFACES) },
+        js: { ...tools.js, description },
       },
     }),
     instructions: { source: "provider-sources", surfaces: ENABLED_SURFACES },
@@ -395,10 +446,13 @@ function profileToolOverrides(
 // summary asks the model for a `js` call with a `completion_summary`
 // argument, which the reviewed `js` schema does not have. A text of the
 // confirmation policy configuration can replace the confirmation policy text
-// that the model reads, so the runtime keeps its own text.
+// that the model reads, so the runtime keeps its own text. The audio entries
+// enable audio recording, which is no reviewed method, and audio results,
+// which the integration does not deliver, so audio stays disabled.
 const ENV_NOT_FORWARDED = new Set([
   "NODE_REPL_JS_COMPLETION_SUMMARY",
   "CUA_REPL_CONFIRMATION_POLICY_CONFIG",
+  ...AUDIO_ENTRIES,
 ]);
 
 // The script of the declared launcher command, as runtime 26.1111.21308
@@ -838,6 +892,8 @@ function checkConfiguration(
     ? profileToolOverrides(
         overrides,
         server.env.CUA_REPL_ENABLED_SURFACES as string | undefined,
+        server.env.SKY_ENABLE_AUDIO === "1" &&
+          server.env.NODE_REPL_ENABLE_AUDIO === "1",
         modules,
       )
     : undefined;

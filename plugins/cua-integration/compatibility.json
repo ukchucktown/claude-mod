@@ -1,5 +1,5 @@
 {
-  "adapterVersion": "0.4.4",
+  "adapterVersion": "0.4.5",
   "nodeBaseline": "24.21.0",
   "nodeMajors": {
     "minimum": 24,
@@ -55,6 +55,11 @@
       "clientVersion": "2.1.333",
       "sha256": "8f2c6acf07121117f548f3c134aad5b7c7651930cb8492944c3607f9ee403e79",
       "source": ".claude-plugin/types/claude-code/index.d.ts, which Claude Code 2.1.333 writes beside a plugin that it loads. The Mod type-checks against it. Against 2.1.332, its matcher of the `tool.call` hook takes only known tool names, so the tool list of the Mod is a constant tuple. No copy of the 2.1.332 set was available, so no full comparison of the two texts exists."
+    },
+    {
+      "clientVersion": "2.1.346",
+      "sha256": "6456cbb1c767672677af5332d7c757b116997ffbf06ed6d12d2460d1ccbabc6d",
+      "source": ".claude-plugin/types/claude-code/index.d.ts, which Claude Code 2.1.346 writes beside a plugin that it loads. The Mod type-checks against it. No copy of the 2.1.333 set was available, so no comparison of the two texts exists."
     }
   ],
   "runtimePackages": {
@@ -68,15 +73,15 @@
       "record": "docs/implementation/cli-acceptance.json",
       "result": "pass",
       "host": "Interactive Claude Code CLI on local macOS",
-      "clientVersion": "2.1.332",
-      "runtimePluginVersion": "26.1120.41243",
+      "clientVersion": "2.1.346",
+      "runtimePluginVersion": "26.1209.41427",
       "packages": {
-        "@oai/cua-repl": "0.1.6",
-        "@oai/cua": "0.2.8",
-        "@oai/sky": "0.7.26",
-        "codex-cli": "0.171.0-alpha.13.2"
+        "@oai/cua-repl": "0.1.8",
+        "@oai/cua": "0.2.9",
+        "@oai/sky": "0.8.5",
+        "codex-cli": "0.177.4"
       },
-      "appVersion": "26.1120.41243"
+      "appVersion": "26.1209.41427"
     }
   ],
   "feasibilityOnly": {

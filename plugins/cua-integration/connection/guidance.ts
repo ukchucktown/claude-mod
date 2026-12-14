@@ -195,7 +195,7 @@ export const GUIDANCE_RULES: readonly GuidanceRule[] = Object.freeze([
   },
   {
     id: "web-tab-close",
-    text: "To close a tab, `click` it, observe, and `click` the Close button after its line.",
+    text: "To close a tab, `click` it, observe that it is selected, and `pressKey` super+w.",
     sources: [record("browser-runtime.json", "tabs")],
   },
   {

@@ -30,15 +30,15 @@ A managed policy has more authority than the plugin:
 
 ## Tested versions
 
-The release acceptance of version 0.4.3 used these versions:
+The release acceptance of version 0.4.5 used these versions:
 
-| Component            | Version                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Claude Code CLI      | 2.1.332                                                                                                                |
-| Google Chrome        | 158.0.8127.89, the only browser of the acceptance                                                                      |
-| Claude Desktop       | None. No acceptance ran in Desktop with this start of the runtime                                                      |
-| Computer Use runtime | 26.1120.41243, with `@oai/cua-repl` 0.1.6, `@oai/cua` 0.2.8, and `@oai/sky` 0.7.26, under Codex CLI 0.171.0-alpha.13.2 |
-| macOS                | 27.2.1                                                                                                                 |
-| Node                 | 24.21.0                                                                                                                |
+| Component            | Version                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Claude Code CLI      | 2.1.346                                                                                                    |
+| Google Chrome        | 159.0.8154.59, the only browser of the acceptance                                                          |
+| Claude Desktop       | None. No acceptance ran in Desktop with this start of the runtime                                          |
+| Computer Use runtime | 26.1209.41427, with `@oai/cua-repl` 0.1.8, `@oai/cua` 0.2.9, and `@oai/sky` 0.8.5, under Codex CLI 0.177.4 |
+| macOS                | 27.2.1                                                                                                     |
+| Node                 | 24.21.0                                                                                                    |
 
 The plugin starts only these runtime package versions. Other Claude Code versions run the plugin, but the release acceptance did not cover them.
